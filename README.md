@@ -2,7 +2,17 @@
 
 Catch broken links and missing images in a static website before deployment. DevCheck reads a local build folder and points to the HTML file and line to fix. It runs offline with Python 3.10+ and needs no packages or API keys.
 
-## Try it in a minute
+## Try it without Python
+
+[Open devcheck.html on GitHub](./devcheck.html), click **Download raw file**, then open the saved file in a recent Chrome or Edge browser. Click **Try sample site** to see three intentional mistakes. No install or account required.
+
+Choose **Choose site folder** to check a local static build. Select only your site's output directory. The browser may call this an upload, but this standalone file processes the selection locally and blocks network connections. It never displays the source as live HTML. Use **Save JSON** for all findings or **Print / PDF** for the filtered view. Check paths and URLs for private information before sharing.
+
+The browser edition groups findings by filename. The Python edition below also reports line numbers and supports automation.
+
+[Report a problem or suggest a check](https://github.com/samarthmali18/DevCheck/issues/new). Include a small fictional example and what you expected to happen.
+
+## Try the Python edition
 
 Download and extract the source ZIP or clone this repository. Open a terminal in the project folder and run:
 

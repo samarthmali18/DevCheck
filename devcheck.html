@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Check static HTML folders for missing files, broken anchors and page quality issues locally.">
+<title>DevCheck · Static site review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#183934;font:16px/1.55 system-ui}
+main{max-width:980px;margin:auto;padding:4vh 5%}header,nav,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}header{padding-bottom:22px;border-bottom:1px solid #d2dad2}
+strong{font-size:21px}small,code{font:600 13px/1.5 monospace;color:#28634d}small{letter-spacing:1px}
+h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.055em;line-height:1.08;margin:42px 0 14px}
+p{max-width:620px;margin:0 0 24px;color:#49635d}button,select{font:inherit;font-weight:600;border:1px solid #bacbc4;border-radius:10px;padding:11px 17px;background:white;color:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#14664e}button.primary{background:#115941;color:white;border-color:#115941}
+button:focus-visible,select:focus-visible{outline:3px solid #dc8522;outline-offset:3px}
+section{margin-top:34px;background:white;border:1px solid #d6ded8;border-radius:18px;overflow:hidden}
+.bar{padding:20px;background:#e2eee5}h2{margin:0;font-size:20px}article{padding:18px 22px;border-top:1px solid #e2e7df;overflow-wrap:anywhere}
+code{display:block;margin-bottom:4px}footer{margin:22px 0;color:#49635d;font-size:14px}
+[hidden]{display:none} @media print{nav,button,select{display:none}article{break-inside:avoid}}
+</style>
+<main>
+<header><strong>✓ DevCheck</strong><small>OFFLINE / 0.2</small></header>
+<h1>Check before you ship.</h1>
+<p>Choose a site folder to find broken links, missing images and common HTML mistakes. Your files stay in this browser.</p>
+<nav><button class="primary" id="choose">Choose site folder</button><button id="demo">Try sample site</button></nav>
+<input type="file" webkitdirectory multiple hidden id="folder">
+<section>
+<div class="bar"><h2 role="status" id="summary">Ready to check</h2>
+<nav id="actions" hidden><select aria-label="Filter findings" id="filter"><option>All findings</option><option>Links</option><option>Images</option><option>Page</option></select>
+<button id="save">Save JSON</button><button id="print">Print / PDF</button></nav></div>
+<div id="results"><article>Try the two-page football club demo to see three common mistakes.</article></div>
+</section>
+<footer>Use a built static site folder. External links, server routes, JavaScript rendering and actual screen layouts are outside this check. Review filenames before sharing a report.</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const originURL = 'https://site.invalid/';
+const encodePath = path => path.split('/').map(encodeURIComponent).join('/');
+
+async function audit(files) {
+  const pages = new Map(), issues = [];
+  for (const [path,file] of files) {
+    if (!/\.html?$/i.test(path)) continue;
+    const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
+    pages.set(path, doc);
+  }
+  if (!pages.size) throw Error('Choose a folder containing HTML pages.');
+  for (const [path,doc] of pages) {
+    const add = (type,message) => issues.push({path,type,message});
+    if (!doc.title.trim()) add('Page','Add a descriptive page title.');
+    if (!doc.documentElement.lang.trim()) add('Page','Set a language on the html element.');
+    if (!doc.querySelector('h1')) add('Page','Add a main heading.');
+    if (!doc.querySelector('meta[name="description" i]')?.content.trim()) add('Page','Add a meta description.');
+    if (!/width\s*=\s*device-width/i.test(doc.querySelector('meta[name="viewport" i]')?.content || ''))
+      add('Page','Set the viewport width to device-width.');
+    const ids = new Set();
+    for (const el of doc.querySelectorAll('[id]')) {
+      if (el.id && ids.has(el.id)) add('Page','Duplicate ID: '+el.id);
+      ids.add(el.id);
+    }
+    for (const img of doc.images) {
+      if (!img.hasAttribute('alt')) add('Images','Add alt text or use alt="" for decoration: '+(img.getAttribute('src') || 'image'));
+      if (!(img.getAttribute('src') || '').trim() && !img.srcset) add('Images','Supply an image source.');
+    }
+    if (doc.querySelector('base[href]')) {
+      add('Links','Review references manually because this page uses a base URL.');
+      continue;
+    }
+    for (const el of doc.querySelectorAll('a[href],link[href],img[src],script[src]')) {
+      const raw = (el.getAttribute(el.matches('a,link') ? 'href' : 'src') || '').trim();
+      if (!raw || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(raw)) continue;
+      const type = el.matches('img') ? 'Images' : 'Links';
+      try {
+        const url = new URL(raw,originURL+encodePath(path));
+        if (url.origin !== new URL(originURL).origin) continue;
+        let target = decodeURIComponent(url.pathname.slice(1));
+        if (!files.has(target)) target += (target && !target.endsWith('/') ? '/' : '')+'index.html';
+        const anchor = decodeURIComponent(url.hash.slice(1));
+        if (!files.has(target)) add(type,'Missing file: '+raw);
+        else if (pages.has(target) && anchor && anchor.toLowerCase() !== 'top' && !pages.get(target).getElementById(anchor))
+          add(type,'Missing anchor: '+raw);
+        else if (type === 'Images' && files.get(target).size > 512000) add(type,'Consider compressing this image over 500 KiB: '+raw);
+      } catch { add(type,'Invalid address: '+raw); }
+    }
+  }
+  return {pages:pages.size,issues};
+}
+
+let current, runId = 0;
+function render() {
+  const results = byId('results'), filter = byId('filter').value;
+  results.replaceChildren();
+  for (const item of current.issues) {
+    if (filter !== 'All findings' && item.type !== filter) continue;
+    const row = document.createElement('article'), label = document.createElement('code');
+    label.textContent = item.type+' / '+item.path;
+    row.append(label,item.message);
+    results.append(row);
+  }
+  if (!results.childElementCount) {
+    const row = document.createElement('article');
+    row.textContent = current.issues.length ? 'No findings in this category.' : 'All configured checks passed.';
+    results.append(row);
+  }
+}
+async function run(files,label) {
+  const id = ++runId;
+  byId('actions').hidden = true;
+  byId('results').replaceChildren();
+  byId('summary').textContent = 'Checking pages…';
+  try {
+    const data = await audit(files);
+    if (id !== runId) return;
+    current = data;
+    byId('summary').textContent = label+' · '+data.pages+' pages · '+data.issues.length+' findings';
+    byId('filter').selectedIndex = 0;
+    byId('actions').hidden = false;
+    render();
+  } catch (error) {
+    if (id === runId) byId('summary').textContent = error.message;
+  }
+}
+byId('choose').onclick = () => byId('folder').click();
+byId('folder').onchange = event => {
+  const files = new Map();
+  for (const file of event.target.files) {
+    const parts = file.webkitRelativePath.split('/').slice(1);
+    if (parts.some(p => p.startsWith('.') || p === 'node_modules')) continue;
+    files.set(parts.join('/'),file);
+  }
+  event.target.value = '';
+  run(files,'Site');
+};
+const sample = new Map(Object.entries({"index.html":"<!doctype html>\n<html lang=\"en\"><head>\n<title>Campus football club</title>\n<meta name=\"description\" content=\"Join the weekend game\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n</head><body>\n<h1>Saturday football</h1>\n<a href=\"games/#venue\">Where we play</a>\n<img src=\"team.jpg\">\n</body></html>\n","games/index.html":"<!doctype html><html lang=\"en\">\n<title>Match schedule</title>\n<meta name=\"description\" content=\"Saturday kick-off times\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<h1 id=\"schedule\">Saturday at 5 pm</h1>\n<a href=\"/\">Home</a></html>\n"}).map(([path,text]) => [path,new Blob([text])]));
+byId('demo').onclick = () => run(sample,'Demo');
+byId('filter').onchange = render;
+byId('print').onclick = () => window.print();
+byId('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  a.download = 'devcheck.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href),1000);
+};
+</script></html>
