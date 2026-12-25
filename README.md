@@ -1,5 +1,9 @@
 # DevCheck
 
+**Review a pull request?** [Try PatchLens](patchlens/) to see which added lines your tests missed. Open the offline browser demo or run the CLI with a Git diff and an LCOV report.
+
+## Static website checks
+
 Catch broken links and missing images in a static website before deployment. DevCheck reads a local build folder and points to the HTML file and line to fix. It runs offline with Python 3.10+ and needs no packages or API keys.
 
 ## Try it without Python
