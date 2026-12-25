@@ -1,5 +1,7 @@
 # DevCheck
 
+**Works locally but fails after a push?** [ShipCheck](SHIPCHECK.md) compares relative imports with what Git has actually staged. Download [shipcheck.cjs](shipcheck.cjs) and run `node shipcheck.cjs` from your repository root. No install or upload required.
+
 **Review a pull request?** [Try PatchLens](patchlens/) to see which added lines your tests missed. Open the offline browser demo or run the CLI with a Git diff and an LCOV report.
 
 ## Static website checks
