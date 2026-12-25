@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PatchLens — Change coverage</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#222622;background:#f6f6f1;font:15px/1.5 'Segoe UI',Arial,sans-serif;--ink:#1b211f;--green:#c1f878;--line:#d9dcd5;--mono:Consolas,monospace}
+main,header>div{width:min(1110px,91%);margin:auto}header{background:var(--ink);color:#fff}
+header>div,.flex,.brand,nav,button,.row,footer,summary{display:flex;align-items:center;gap:12px}
+header>div,.flex,footer{justify-content:space-between;flex-wrap:wrap}header>div{height:70px}
+.brand{font:700 23px Arial;letter-spacing:-1px}.brand svg{width:31px}
+small,.mono,code,textarea,.state{font:13px/1.5 var(--mono)}
+small{font-size:11px;letter-spacing:1px;text-transform:uppercase}
+header small{color:var(--green)}button,summary{cursor:pointer}
+button{justify-content:center;min-height:40px;border:1px solid #c9cec6;border-radius:7px;padding:0 15px;font:600 14px 'Segoe UI',sans-serif;background:transparent;color:inherit;transition:transform .18s,background .18s}
+button:hover{background:#e8eae3;transform:translateY(-1px)}button:active{transform:scale(.97)}
+.primary{background:var(--ink);color:white;border-color:var(--ink)}.primary:hover{background:#38443b}
+:focus-visible{outline:3px solid #799ce4;outline-offset:3px}
+h1{font:600 clamp(35px,4.2vw,54px)/1.05 Arial;letter-spacing:-.06em;margin:0 0 10px}
+h2{font:600 23px Arial;letter-spacing:-.7px;margin:0}
+.top{margin:42px 0 26px}p{margin:0;color:#576259}nav{flex-wrap:wrap;gap:8px}
+#badge{font:12px var(--mono);border:1px solid #cbd1c5;padding:5px 9px;border-radius:30px}
+.stats{display:grid;grid-template-columns:1fr 1.35fr;background:var(--ink);color:#f7faf3;padding:30px 34px;border-radius:13px;gap:36px;align-items:center}
+.stats small{color:#bfc9bd}.big{display:block;font:500 clamp(54px,6vw,78px)/1.1 Arial;letter-spacing:-.07em;margin:4px 0;color:var(--green)}
+#note{color:#d6dcd4;font-size:14px}#chart{display:flex;height:68px;gap:4px;margin-bottom:16px}
+#chart i{flex:1;transform-origin:bottom;animation:grow .52s cubic-bezier(.18,.8,.25,1) backwards;border-radius:2px}
+.hit{--tone:#b8ef77;--fg:#266442;--bg:#edf6e4}.miss{--tone:#ff8669;--fg:#9e331e;--bg:#fff0eb}.unknown{--tone:#88958e;--fg:#5e6863;--bg:#f0f1ef}
+#chart i,.dot{background:var(--tone)}#chart .unknown{background:repeating-linear-gradient(135deg,#76847c 0 3px,#434d48 3px 6px)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+#legend{font:13px var(--mono);gap:6px}#legend b{font-size:16px}
+.section{margin:32px 0 15px}#tabs{gap:2px;background:#e6e9e1;padding:4px;border-radius:8px}
+#tabs button{font-size:13px;min-height:31px;border:0;padding:0 13px;color:#515c53}
+#tabs [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #1527181c}
+details{border:1px solid var(--line);background:white;border-radius:10px;margin:12px 0;overflow:hidden;animation:enter .32s ease backwards}
+summary{padding:15px 18px;list-style:none;font:600 14px var(--mono);overflow-wrap:anywhere}
+summary::-webkit-details-marker{display:none}summary:before{content:'›';font:20px Arial;transition:transform .2s}details[open] summary:before{transform:rotate(90deg)}
+summary span{margin-left:auto;font:12px var(--mono);color:#5b675f;text-align:right}
+.row{border-top:1px solid #e7eae5;gap:0;background:var(--bg);min-height:39px;font:14px var(--mono);animation:enter .25s backwards}
+.row code{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0;padding:8px 12px}
+.num{width:55px;text-align:right;color:#687269;padding-right:12px;border-right:1px solid #1e37141c}
+.state{margin-right:16px;color:var(--fg);font-weight:600}
+footer{margin:26px 0 42px;border-top:1px solid var(--line);padding-top:20px;font-size:13px;color:#525e56}footer a{color:inherit}
+dialog{border:1px solid var(--line);border-radius:14px;width:min(740px,94%);padding:25px;background:#f9faf6;color:inherit}
+dialog[open]{animation:enter .24s}dialog::backdrop{background:#10191092;backdrop-filter:blur(4px)}
+label{font-weight:600;display:block;margin-top:16px}input{max-width:100%;font:13px var(--mono);display:block;margin-top:6px}
+textarea{margin:9px 0;width:100%;padding:10px;border:1px solid #c3cbc0;border-radius:7px;resize:vertical;height:14vh}
+#err{color:#962f1c;margin:8px 0}dialog p{margin-top:10px;font-size:14px}
+@keyframes grow{from{transform:scaleY(.02);opacity:0}}@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:740px){.stats{grid-template-columns:1fr;padding:22px;gap:20px}#chart{height:45px;gap:2px}.top{margin:26px 0 18px}.section{margin:24px 0 12px}header>div{height:58px}#tabs button{padding:0 9px;font-size:12px}.num{width:32px;padding-right:6px}.state{font-size:11px;margin-right:6px}.row code{font-size:12px;padding:8px}.row{font-size:12px}summary{font-size:13px;padding:11px 10px;gap:6px}summary span{font-size:11px}#legend{font-size:11px}#legend b{font-size:12px}header small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#c1f878" stroke-width="3.5"><circle cx="13" cy="13" r="10"/><path d="M20 20L30 30M8 13h10m-5-5v10"/></svg>PatchLens</div><small>● Offline review</small></div></header>
+<main><div class="flex top"><div><h1>Change coverage</h1><p>See which added lines your tests missed.</p></div>
+<nav><button id="export">↓ Save Markdown</button><button class="primary" id="open">+ New review</button></nav></div>
+<section class="stats" aria-live="polite"><div><small id="source">Sample patch</small><strong class="big" id="score"></strong><div id="note"></div></div>
+<div><div id="chart" aria-hidden="true"></div><div class="flex" id="legend"></div></div></section>
+<div class="flex section"><h2 id="count">Added lines</h2><nav id="tabs" aria-label="Line filter"></nav></div>
+<div id="list"></div>
+<footer><span>Unmeasured lines don’t count toward the score. Use coverage from the same revision.</span><button id="reset">Load sample</button></footer></main>
+<dialog id="input"><div class="flex"><h2>Review a patch</h2><button id="close">Close</button></div>
+<p>Choose files or paste text. Both stay in this tab. Use UTF-8 files up to 10 MB each.</p>
+<label for="patch">1 / Git diff</label><input aria-label="Diff file" type="file" id="diffFile"><textarea id="patch" spellcheck="false" placeholder="git diff --no-color HEAD~1 HEAD"></textarea>
+<label for="report">2 / LCOV line coverage</label><input aria-label="LCOV file" type="file" id="infoFile"><textarea id="report" spellcheck="false" placeholder="Paste the contents of coverage/lcov.info"></textarea>
+<div role="alert" id="err"></div><div class="flex"><button id="clear">Clear inputs</button><button class="primary" id="review">Compare files →</button></div></dialog>
+<script>
+// PatchLens | MIT | shared by the browser and Node CLI
+function compare(diff, lcov) {
+  const paths = new Map(), coverage = new Map();
+  const clean = s => s.trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  let path, old = 0, left = 0, line = 0, headers = 0;
+  for (const row of diff.split(/\r?\n/)) {
+    if (row.startsWith('\\ No newline')) continue;
+    if (old || left) {
+      if (row.startsWith('+')) {
+        paths.get(path).push({line:line++, text:row.slice(1)});
+        left--;
+      } else if (row.startsWith('-')) old--;
+      else if (row.startsWith(' ')) { old--; left--; line++; }
+      else throw Error('Incomplete hunk. Export a fresh unified Git diff.');
+      if (old < 0 || left < 0) throw Error('Hunk size mismatch.');
+      continue;
+    }
+    if (row.startsWith('diff --git ')) path = undefined;
+    if (row.startsWith('+++ ')) {
+      const file = row.slice(4).split('\t')[0];
+      if (file.startsWith('"')) throw Error('Quoted path. Use git -c core.quotePath=false diff and check filenames.');
+      path = clean(file.replace(/^b\//,''));
+      if (!paths.has(path)) paths.set(path, []);
+      headers++;
+    } else if (row.startsWith('@@')) {
+      const m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(row);
+      if (!m || !path) throw Error('Expected a standard unified diff with +++ file headers.');
+      old = Number(m[1] ?? 1);
+      line = Number(m[2]);
+      left = Number(m[3] ?? 1);
+    }
+  }
+  if (old || left) throw Error('Truncated patch. Check the last hunk.');
+  if (!headers) throw Error('No text patch found. Choose a Git diff with file headers.');
+  let records = 0, mapped;
+  for (const row of lcov.split(/\r?\n/)) {
+    if (row.startsWith('SF:')) {
+      const name = clean(row.slice(3));
+      if (!name) throw Error('Empty LCOV source path.');
+      if (!coverage.has(name)) coverage.set(name,new Map());
+      mapped = coverage.get(name);
+    } else if (row === 'end_of_record') mapped = undefined;
+    else if (row.startsWith('DA:')) {
+      const m = /^DA:([1-9]\d*),(\d+)(?:,.*)?$/.exec(row);
+      if (!m || !mapped) throw Error('Expected LCOV SF: paths followed by DA:line,count records.');
+      const n = Number(m[1]);
+      mapped.set(n, (mapped.get(n) || 0) + Number(m[2]));
+      records++;
+    }
+  }
+  if (!records) throw Error('No line counts found. Use an LCOV report with DA: entries.');
+  const files = [];
+  const totals = {hit:0, miss:0, unknown:0};
+  for (const [name, added] of paths) {
+    if (!added.length) continue;
+    const sources = coverage.has(name) ? [name] :
+      [...coverage.keys()].filter(key => key.endsWith('/'+name));
+    const counts = sources.length === 1 ? coverage.get(sources[0]) : undefined;
+    const match = !sources.length ? 'No matching source' :
+      sources.length > 1 ? 'Ambiguous source' : 'Matched';
+    const lines = added.map(item => {
+      const hits = counts?.get(item.line) ?? null;
+      const status = hits === null ? 'unknown' : hits ? 'hit' : 'miss';
+      totals[status]++;
+      return {...item, hits, status};
+    });
+    files.push({name, match, lines});
+  }
+  const measured = totals.hit + totals.miss;
+  return {totals, percent: measured ? 100*totals.hit/measured : null, files};
+}
+
+function markdown({totals:t,percent,files}) {
+  const safe = s => s.replace(/[^a-zA-Z0-9_./ -]/g,c=>'&#'+c.charCodeAt(0)+';');
+  const score = percent === null ? 'No measured additions' : percent.toFixed(1)+'% of measured additions covered';
+  const rows = ['## PatchLens','',score,'',t.hit+' covered · '+t.miss+' missed · '+t.unknown+' unmeasured','',
+    '| File | Missed lines | Unmeasured | Source |','|---|---|---:|---|'];
+  for (const f of files) {
+    const missed = f.lines.filter(l=>l.status==='miss').map(l=>l.line);
+    rows.push('| '+safe(f.name)+' | '+(missed.join(', ')||'—')+' | '+
+      f.lines.filter(l=>l.status==='unknown').length+' | '+f.match+' |');
+  }
+  rows.push('', 'Unmeasured lines are excluded. Check the report came from the same revision.');
+  return rows.join('\n');
+}
+if (typeof module !== 'undefined') module.exports = {compare,markdown};
+
+</script><script>
+const $ = id => document.getElementById(id);
+const sample = ["diff --git a/src/pricing.js b/src/pricing.js\n--- a/src/pricing.js\n+++ b/src/pricing.js\n@@ -1,3 +1,7 @@\n export function total(price, qty) {\n+  if (qty < 0) {\n+    throw Error(\"Invalid quantity\");\n+  }\n+  if (qty >= 10) return price * qty * 0.9;\n   return price * qty;\n }\ndiff --git a/src/cart.js b/src/cart.js\n--- a/src/cart.js\n+++ b/src/cart.js\n@@ -1,2 +1,5 @@\n export function count(items) {\n+  if (!items) return 0;\n+  const valid = items.filter(Boolean);\n+  return valid.length;\n }\n","SF:src/pricing.js\nDA:2,12\nDA:3,0\nDA:5,0\nDA:6,12\nend_of_record\nSF:src/cart.js\nDA:2,9\nDA:3,7\nDA:4,7\nend_of_record\n"];
+let review, filter;
+const labels = {all:'All',miss:'Missed',hit:'Covered',unknown:'Unmeasured'};
+function element(tag,text,cls='') {
+  const el=document.createElement(tag);
+  el.className=cls;
+  el.textContent=text;
+  return el;
+}
+function show(data,source) {
+  review=data;
+  const {totals:t,percent:p}=data;
+  $('score').textContent=p===null?'N/A':p.toFixed(1)+'%';
+  $('note').textContent=t.hit+' of '+(t.hit+t.miss)+' measured additions covered';
+  $('source').textContent=source+' / '+data.files.length+' files';
+  $('chart').replaceChildren();
+  $('legend').replaceChildren();
+  const total=t.hit+t.miss+t.unknown;
+  for(const status of ['hit','miss','unknown']){
+    const label=element('span','',status);
+    label.append(element('i','','dot'),element('b',t[status]),' '+labels[status]);
+    $('legend').append(label);
+  }
+  for(let i=0;i<54 && total;i++){
+    const mid=(i+.5)*total/54;
+    const bar=element('i','',mid<t.hit?'hit':mid<t.hit+t.miss?'miss':'unknown');
+    bar.style.animationDelay=i*9+'ms';
+    $('chart').append(bar);
+  }
+  select('all');
+}
+function select(key){
+  filter=key;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed',b.dataset.key===key);
+  $('list').replaceChildren();
+  let count=0;
+  for(const file of review.files){
+    const lines=file.lines.filter(l=>key==='all'||l.status===filter);
+    if(!lines.length)continue;
+    count+=lines.length;
+    const d=element('details',''), s=element('summary',file.name);
+    const missed=file.lines.filter(l=>l.status==='miss').length;
+    s.append(element('span',file.match==='Matched'?missed+' missed · '+file.lines.length+' added':file.match));
+    d.append(s);
+    function chunk(start){
+      for(const l of lines.slice(start,start+150)){
+        const row=element('div','','row '+l.status);
+        row.append(element('span',l.line,'num'),element('code',l.text||' '),
+          element('span',l.status==='hit'?l.hits+'× hit':labels[l.status],'state'));
+        d.append(row);
+      }
+      if(start+150<lines.length){
+        const next=element('button','Show more lines');
+        next.onclick=()=>{ next.remove(); chunk(start+150); };
+        d.append(next);
+      }
+    }
+    d.ontoggle=()=>{if(d.open && d.childElementCount===1)chunk(0);};
+    if($('list').childElementCount<5){d.open=true;chunk(0);}
+    $('list').append(d);
+  }
+  $('count').textContent=count+' '+(key==='all'?'added':labels[key].toLowerCase())+(count===1?' line':' lines');
+  if(!count)$('list').append(element('p','No matching additions. Check another filter or load a new patch.'));
+}
+for(const [key,name] of Object.entries(labels)){
+  const b=element('button',name);
+  b.dataset.key=key;
+  b.onclick=()=>select(key);
+  $('tabs').append(b);
+}
+$('reset').onclick=()=>show(compare(...sample),'Sample patch');
+$('open').onclick=()=>$('input').showModal();
+$('close').onclick=()=>$('input').close();
+$('clear').onclick=()=>{
+  for(const field of ['diffFile','infoFile','patch','report'])$(field).value='';
+  $('err').textContent='';
+};
+for(const [field,id] of [['diffFile','patch'],['infoFile','report']]){
+  $(field).onchange=async e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    $(id).value='';
+    $('err').textContent='';
+    if(file.size>10000000){$('err').textContent='File exceeds 10 MB.';return;}
+    try{
+      const value=await file.text();
+      if($(field).files[0]===file)$(id).value=value;
+    }catch{$('err').textContent='Could not read the file. Try pasting text.';}
+  };
+}
+$('review').onclick=()=>{
+  try{
+    const values=[$('patch').value,$('report').value];
+    if(values.some(v=>new Blob([v]).size>10000000))throw Error('Input exceeds 10 MB.');
+    show(compare(...values),'Local patch');
+    $('err').textContent='';
+    $('input').close();
+  }catch(e){$('err').textContent=e.message;}
+};
+$('export').onclick=()=>{
+  const a=element('a','');
+  a.href=URL.createObjectURL(new Blob([markdown(review)],{type:'text/markdown'}));
+  a.download='patchlens.md';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('reset').click();
+</script></body></html>
