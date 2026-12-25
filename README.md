@@ -4,6 +4,18 @@
 
 **Review a pull request?** [Try PatchLens](patchlens/) to see which added lines your tests missed. Open the offline browser demo or run the CLI with a Git diff and an LCOV report.
 
+## Run ShipCheck
+
+From your Git root after staging changes, run this with Node 18+ and npm. The first run downloads a pinned GitHub snapshot. No global install.
+
+```sh
+npm exec --yes --package=https://codeload.github.com/samarthmali18/DevCheck/tar.gz/b2d7cc98d7390d3c2016eeb5200a34b29a31257e -- shipcheck
+```
+
+[Download the interactive sample](https://raw.githubusercontent.com/samarthmali18/DevCheck/main/ShipCheck.html) (save as HTML and open locally). Switch among **Case**, **Untracked** and **Ignored** to try fixes without changing your files.
+
+![ShipCheck interactive example with a mismatched import](shipcheck.webp)
+
 ## Static website checks
 
 Catch broken links and missing images in a static website before deployment. DevCheck reads a local build folder and points to the HTML file and line to fix. It runs offline with Python 3.10+ and needs no packages or API keys.

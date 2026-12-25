@@ -2,7 +2,19 @@
 
 Spot imports that work on your computer but may fail in a fresh checkout. ShipCheck reads the source Git would commit, including previously committed files. It checks path spelling against the Git index, then consults your local disk and ignore rules to explain absent files. It never runs your app, changes Git settings or stages files.
 
-## Try it
+## Run ShipCheck
+
+From your Git root after staging changes, run this with Node 18+ and npm. The first run downloads a pinned GitHub snapshot. No global install.
+
+```sh
+npm exec --yes --package=https://codeload.github.com/samarthmali18/DevCheck/tar.gz/b2d7cc98d7390d3c2016eeb5200a34b29a31257e -- shipcheck
+```
+
+[Download the interactive sample](https://raw.githubusercontent.com/samarthmali18/DevCheck/main/ShipCheck.html) (save as HTML and open locally). Switch among **Case**, **Untracked** and **Ignored** to try fixes without changing your files.
+
+![ShipCheck interactive example with a mismatched import](shipcheck.webp)
+
+## Manual setup
 
 Use Git and Node 18+. Download [shipcheck.cjs](shipcheck.cjs) with GitHub's Download raw file button. Keep it outside your project if you prefer. From the root of your app, stage the files you plan to commit and run:
 
