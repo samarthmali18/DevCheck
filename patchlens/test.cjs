@@ -13,7 +13,7 @@ test('sample separates unmeasured lines',()=>{
   assert.match(markdown(data),/3, 5/);
 });
 test('CRLF and absolute Windows paths',()=>{
-  assert.deepEqual(compare(diff.replaceAll('\n','\r\n'),info.replaceAll('SF:','SF:C:\\work\\')),compare(diff,info));
+  assert.deepEqual(compare(diff.replace(/\r?\n/g,'\r\n'),info.replaceAll('SF:','SF:C:\\work\\')),compare(diff,info));
 });
 test('duplicate records add hits',()=>{
   assert.equal(compare(diff,info+info).files[0].lines[0].hits,24);
